@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Travel Passport: your year, stamped</title>
+<meta name="description" content="Add a photo from every trip, stamp it into your passport, and share your year of travel as a video.">
+<meta property="og:title" content="Your year of travel, stamped">
+<meta property="og:description" content="Add a photo from every trip, stamp it into your passport, and share the video.">
+<meta name="theme-color" content="#8fa3ad">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='5' y='2' width='22' height='28' rx='3' fill='%235c1222'/><circle cx='16' cy='15' r='6' fill='none' stroke='%23f3d596' stroke-width='2'/></svg>">
+<link rel="preload" href="fonts/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","mp4-muxer":"./vendor/mp4-muxer.mjs"}}</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body data-view="intro">
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<div class="stage" id="stage">
+  <nav class="pager" id="pager" aria-label="Passport pages" hidden>
+    <button type="button" id="prev" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
+    <span id="pageLabel" aria-live="polite"></span>
+    <button type="button" id="next" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+  </nav>
+</div>
+
+<main class="card" id="card">
+  <section data-panel="intro">
+    <h1>Your <span class="year"></span>, stamped.</h1>
+    <p class="lead">Add a photo from every trip. We'll glue it into a passport, stamp it, and turn your year into a video to share.</p>
+    <button type="button" class="primary" id="start">Make my passport</button>
+    <p class="hint">Free, no sign-up. Your photos stay on your device.</p>
+  </section>
+
+  <section data-panel="me" hidden>
+    <h2 tabindex="-1">Who's travelling?</h2>
+    <form id="meForm" novalidate>
+      <div class="grid">
+        <div class="cell wide photo-cell">
+          <label class="photo" for="mePhoto"><span class="thumb" id="meThumb"></span><span><b id="mePhotoText">Add your photo</b><small>A clear shot of your face works best</small></span></label>
+          <input type="file" id="mePhoto" accept="image/*" class="visually-hidden">
+        </div>
+        <div class="cell wide"><label for="name">Name</label><input id="name" autocomplete="name" maxlength="32" required></div>
+        <div class="cell"><label for="age">Age <i>optional</i></label><input id="age" inputmode="numeric" maxlength="3"></div>
+        <div class="cell combo"><label for="home">Home base <i>optional</i></label><input id="home" autocomplete="off"></div>
+        <div id="extras" class="extras"></div>
+      </div>
+      <button type="button" class="link" id="addExtra">Add another detail</button>
+      <p class="error" id="meError" role="alert"></p>
+      <button class="primary">Next: add your trips</button>
+    </form>
+  </section>
+
+  <section data-panel="trips" hidden>
+    <h2 tabindex="-1" id="tripTitle">Where did you go first?</h2>
+    <form id="tripForm" novalidate>
+      <div class="grid">
+        <div class="cell wide combo"><label for="place">City or country</label><input id="place" autocomplete="off" placeholder="Try Kyoto, Goa or Iceland"></div>
+        <div class="cell wide" id="ccCell" hidden><label for="cc">Which country is it in?</label><select id="cc"></select></div>
+        <div class="cell wide photo-cell">
+          <label class="photo" for="tripPhoto"><span class="thumb" id="tripThumb"></span><span><b id="tripPhotoText">Add a photo from the trip</b><small>Skip it and we'll draw a landscape</small></span></label>
+          <input type="file" id="tripPhoto" accept="image/*" class="visually-hidden">
+        </div>
+        <div class="cell"><label for="month">Month <i>optional</i></label><select id="month"><option value="">Any time</option></select></div>
+        <div class="cell"><label for="note">Note <i>optional</i></label><input id="note" maxlength="48" placeholder="Best ramen ever"></div>
+      </div>
+      <p class="error" id="tripError" role="alert"></p>
+      <button class="primary stampit" id="stampIt">Stamp it</button>
+      <button type="button" class="link" id="cancelEdit" hidden>Cancel changes</button>
+    </form>
+    <ol id="tripList" class="trips"></ol>
+    <div class="row">
+      <button type="button" class="secondary" id="backMe">Edit my details</button>
+      <button type="button" class="secondary strong" id="finish" hidden>Finish passport</button>
+    </div>
+  </section>
+
+  <section data-panel="finish" hidden>
+    <h2 tabindex="-1">That was your <span class="year"></span>.</h2>
+    <p class="lead" id="summary"></p>
+    <fieldset class="formats"><legend>Video shape</legend>
+      <label><input type="radio" name="fmt" value="story" checked><span>Story 9:16</span></label>
+      <label><input type="radio" name="fmt" value="square"><span>Square 1:1</span></label>
+    </fieldset>
+    <button type="button" class="primary" id="makeVideo">Create video</button>
+    <div id="progress" hidden><div class="bar"><i></i></div><p><span id="pct"></span> <button type="button" class="link" id="cancelVideo">Cancel</button></p></div>
+    <div id="ready" hidden>
+      <button type="button" class="primary" id="shareVideo">Share video</button>
+      <a class="secondary strong" id="saveVideo">Save video</a>
+    </div>
+    <p class="error" id="videoError" role="alert"></p>
+    <div class="row">
+      <button type="button" class="secondary" id="replay">Play again</button>
+      <button type="button" class="secondary" id="saveImage">Save this page as an image</button>
+      <button type="button" class="secondary" id="addMore">Add or edit trips</button>
+    </div>
+    <button type="button" class="link" id="reset">Start a new passport</button>
+  </section>
+  <p class="credit">Place data: <a href="https://www.geonames.org" rel="noopener">GeoNames</a>, CC BY 4.0</p>
+</main>
+<noscript><p class="fatal">This page needs JavaScript to draw your passport.</p></noscript>
+</body>
+</html>
